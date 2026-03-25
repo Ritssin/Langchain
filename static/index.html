@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prompt chaining — summary & student question</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e8edf4;
+      --muted: #8b9cb3;
+      --accent: #5b9fd4;
+      --accent-dim: #3d7ab0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #15202b 0%, var(--bg) 100%);
+    }
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      max-width: 52rem;
+    }
+    .frames {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      min-height: calc(100vh - 5.5rem);
+    }
+    @media (max-width: 900px) {
+      .frames { grid-template-columns: 1fr; min-height: auto; }
+    }
+    .frame {
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1.5rem;
+      border-right: 1px solid var(--border);
+    }
+    @media (max-width: 900px) {
+      .frame { border-right: none; border-bottom: 1px solid var(--border); }
+      .frame:last-child { border-bottom: none; }
+    }
+    .frame:last-child { border-right: none; }
+    .frame-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+    textarea {
+      flex: 1;
+      min-height: 280px;
+      width: 100%;
+      padding: 1rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent-dim);
+      box-shadow: 0 0 0 2px rgba(91, 159, 212, 0.2);
+    }
+    .actions {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.65rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0a0e12;
+      cursor: pointer;
+    }
+    button:hover { background: #7ab3e0; }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+    .status.error { color: #e07a7a; }
+    .output-block {
+      flex: 1;
+      min-height: 200px;
+      padding: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+    }
+    .output-block h3 {
+      margin: 0 0 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .output-block .body {
+      font-size: 0.9375rem;
+      white-space: pre-wrap;
+    }
+    .output-block + .output-block { margin-top: 1rem; }
+    .placeholder {
+      color: var(--muted);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LangChain prompt chaining</h1>
+    <p>
+      Chain 1: summarise your research text. Chain 2: from that summary, generate one question a student would likely ask.
+      Requires <code style="background:var(--panel);padding:0.15rem 0.4rem;border-radius:4px;font-size:0.8em;">OPENAI_API_KEY</code> on the server.
+    </p>
+  </header>
+  <div class="frames">
+    <section class="frame" aria-labelledby="input-label">
+      <div id="input-label" class="frame-label">Input — research text</div>
+      <textarea id="inputText" placeholder="Paste an abstract, methods section, or notes from a paper…"></textarea>
+      <div class="actions">
+        <button type="button" id="runBtn">Run chain</button>
+        <span id="status" class="status" role="status"></span>
+      </div>
+    </section>
+    <section class="frame" aria-labelledby="output-label">
+      <div id="output-label" class="frame-label">Output — summary &amp; question</div>
+      <div class="output-block">
+        <h3>Summary</h3>
+        <div id="summaryOut" class="body placeholder">Summary appears here after you run the chain.</div>
+      </div>
+      <div class="output-block">
+        <h3>Student question</h3>
+        <div id="questionOut" class="body placeholder">A generated student question appears here.</div>
+      </div>
+    </section>
+  </div>
+  <script>
+    const inputText = document.getElementById("inputText");
+    const runBtn = document.getElementById("runBtn");
+    const statusEl = document.getElementById("status");
+    const summaryOut = document.getElementById("summaryOut");
+    const questionOut = document.getElementById("questionOut");
+
+    function setLoading(loading) {
+      runBtn.disabled = loading;
+      statusEl.textContent = loading ? "Running summarise → question…" : "";
+      statusEl.classList.remove("error");
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const text = inputText.value.trim();
+      if (!text) {
+        statusEl.textContent = "Add some text first.";
+        statusEl.classList.add("error");
+        return;
+      }
+      setLoading(true);
+      summaryOut.textContent = "";
+      questionOut.textContent = "";
+      summaryOut.classList.remove("placeholder");
+      questionOut.classList.remove("placeholder");
+      try {
+        const res = await fetch("/api/chain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || res.statusText || "Request failed");
+        }
+        summaryOut.textContent = data.summary || "";
+        questionOut.textContent = data.question || "";
+      } catch (e) {
+        statusEl.textContent = e.message || String(e);
+        statusEl.classList.add("error");
+        summaryOut.classList.add("placeholder");
+        questionOut.classList.add("placeholder");
+        summaryOut.textContent = "—";
+        questionOut.textContent = "—";
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
